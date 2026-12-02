@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#172b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Astréa V2">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Les Chroniques d’Astréa — V2</title>
+<style>
+:root{--ink:#172b3a;--cream:#f6edcf;--gold:#e9b94e;--green:#4c9a69;--red:#c85c50;--blue:#6c9bb8}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#101e2b;color:var(--ink);font-family:system-ui,-apple-system,sans-serif;overscroll-behavior:none}body{display:flex;justify-content:center;align-items:stretch}
+#app{width:min(100%,760px);height:100dvh;background:#20384a;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;justify-content:space-between;align-items:center;padding:9px 13px;color:#fff;background:#172b3a;border-bottom:3px solid #d5a744}
+header strong{font-family:Georgia,serif;letter-spacing:.4px;font-size:16px}header small{display:block;color:#c9d5d9;font-size:10px}
+#hud{display:flex;gap:6px;align-items:center;font-size:11px;color:#fff}
+.pill{background:#304c5d;border:1px solid #597181;border-radius:20px;padding:5px 8px;white-space:nowrap}
+#screen{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px;gap:8px;overflow:auto;background:linear-gradient(#789b83,#d2c68d 58%,#b5a16b)}
+.panel{background:var(--cream);border:3px solid #31495a;border-radius:9px;box-shadow:0 3px 0 #172b3a;padding:10px}
+h2,h3,p{margin:0 0 7px}h2{font: bold 19px Georgia,serif}h3{font-size:14px}p,.muted{font-size:12px;line-height:1.4}.muted{color:#5d6b69}
+#worldWrap{position:relative;flex:1;min-height:250px;max-height:48vh;border:4px solid #31495a;border-radius:9px;overflow:hidden;background:#7fb17a;box-shadow:0 3px 0 #172b3a}
+#world{width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none}
+#mapLabel{position:absolute;left:8px;top:7px;background:#172b3add;color:#fff;border:1px solid #e9b94e;padding:5px 8px;border-radius:5px;font-size:11px}
+#toast{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);background:#172b3aee;color:#fff;padding:7px 10px;border-radius:6px;font-size:11px;max-width:90%;text-align:center;pointer-events:none}
+#controls{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;max-width:190px;margin:0 auto}
+.ctrl{border:2px solid #31495a;border-radius:8px;background:#f6edcf;color:#172b3a;font-size:20px;font-weight:900;height:39px;box-shadow:0 2px 0 #172b3a;touch-action:manipulation}
+.ctrl:active,.action:active{transform:translateY(2px);box-shadow:none}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.action{border:2px solid #31495a;border-radius:7px;background:#f6edcf;color:#172b3a;padding:9px 4px;font-weight:750;font-size:11px;box-shadow:0 2px 0 #172b3a}
+.action.primary{background:#e9b94e}.action:disabled{opacity:.45}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.card{background:#fff8df;border:2px solid #9a8b61;border-radius:7px;padding:8px;font-size:12px}
+.bar{height:8px;background:#d7d1b8;border:1px solid #59666b;border-radius:9px;overflow:hidden;margin-top:3px}.bar i{display:block;height:100%;background:#54a56d}
+.statrow{display:flex;justify-content:space-between;gap:6px;font-size:11px}
+#nav{display:grid;grid-template-columns:repeat(5,1fr);background:#172b3a;padding:7px 5px calc(7px + env(safe-area-inset-bottom));gap:4px}
+.navbtn{background:#304c5d;border:1px solid #6d8491;border-radius:7px;color:#fff;padding:7px 2px;font-size:10px;font-weight:700}
+.navbtn.active{background:#e9b94e;color:#172b3a}
+#modal{position:fixed;inset:0;background:#08131ddd;display:none;align-items:center;justify-content:center;padding:14px;z-index:5}
+#modal.show{display:flex}#modalBox{width:min(100%,500px);max-height:90dvh;overflow:auto;background:#f6edcf;border:4px solid #31495a;border-radius:10px;padding:13px;box-shadow:0 5px 0 #000}
+#modalBox h2{margin-bottom:10px}.modalActions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+small{font-size:10px}.tag{display:inline-block;background:#d9e3ce;border:1px solid #84977b;border-radius:4px;padding:2px 5px;font-size:10px;margin:2px}
+#log{font-size:11px;line-height:1.5;max-height:90px;overflow:auto;background:#fff8df;border:1px solid #9a8b61;padding:7px;border-radius:6px}
+@media(min-width:600px){#worldWrap{max-height:52vh}#screen{padding:14px;gap:10px}.action{font-size:12px}}
+</style>
+</head>
+<body><main id="app">
+<header><div><strong>LES CHRONIQUES D’ASTRÉA</strong><small>ÉDITION AVENTURE • VERSION 2</small></div><div id="hud"><span class="pill" id="level">Niv. 5</span><span class="pill" id="coins">0 ◈</span><span class="pill" id="badge">0/8 sceaux</span></div></header>
+<section id="screen">
+<div id="worldWrap"><canvas id="world" width="480" height="300"></canvas><div id="mapLabel">Prairie d’Aube</div><div id="toast">Explore le monde et rencontre des créatures !</div></div>
+<div class="panel" id="info"><div class="statrow"><strong id="placeTitle">Prairie d’Aube</strong><span id="weather">☀️ Temps clair</span></div><p id="placeText">Un vaste continent t’attend. Déplace-toi avec les flèches et touche les hautes herbes pour trouver des créatures.</p></div>
+<div class="actions">
+<button class="action primary" id="interact">INTERAGIR</button><button class="action" id="teamBtn">ÉQUIPE</button><button class="action" id="mapBtn">CARTE</button><button class="action" id="saveBtn">SAUVER</button>
+</div>
+<div id="controls"><span></span><button class="ctrl" data-move="up">▲</button><span></span><button class="ctrl" data-move="left">◀</button><button class="ctrl" data-move="down">▼</button><button class="ctrl" data-move="right">▶</button></div>
+<div id="log">Ton voyage commence à Astréa…</div>
+</section>
+<nav id="nav"><button class="navbtn active" data-tab="world">Monde</button><button class="navbtn" data-tab="team">Équipe</button><button class="navbtn" data-tab="dex">Codex</button><button class="navbtn" data-tab="quests">Quêtes</button><button class="navbtn" data-tab="arena">Arènes</button></nav>
+</main><div id="modal"><div id="modalBox"></div></div>
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s), screen=$('#screen'), canvas=$('#world'),ctx=canvas.getContext('2d');
+const TYPES=['Flamme','Eau','Feuille','Foudre','Roche','Vent','Ombre','Lumière'];
+const names=['Pyrolynx','Aquapup','Floracorne','Voltiki','Rocodile','Zéphyrin','Noctulpe','Lumignon','Braséon','Ondinelle','Sylvapin','Électrill','Granitor','Aérochat','Umbreloup','Solaria','Cendrak','Mistralou','Lianox','Fulgurak','Galetor','Plumage','Morbuse','Auréole','Dracendre','Néréide','Floréclat','Voltigre','Basalisk','Courantail','Roncefer','Foudrel','Brumelin','Charbouc','Givrelle','Racinar','Orageon','Cristalys','Cavernox','Astrelys','Luciombre','Flammèche','Bulleto','Mousselin','Tonnerreux','Gravillon','Aquilune','Épineau','Sombryx','Soléclair','Dracofeu','Hydragon','Sylvaroi','Tempestral','Nébulex','Pyrostar','Marélys','Floréon','Voltazur','Obsidrake','Auralis','Célestyr','Astréon','Noxal'];
+const species=names.map((name,i)=>({id:i,name,type:TYPES[i%8],base:18+(i%7)*3,rarity:i>47?'rare':i>31?'peu commun':'commun',evo:i%8===0&&i<56?i+8:(i%8===1&&i<55?i+8:null)}));
+const areas=[
+{name:'Prairie d’Aube',desc:'Des herbes hautes ondulent sous le vent. Les créatures y sont plutôt paisibles.',x:0,y:0,color:'#85b878',level:3,unlocked:true},
+{name:'Bois Murmurant',desc:'Une forêt ancienne pleine de sentiers secrets et de créatures végétales.',x:1,y:0,color:'#477d59',level:8,unlocked:true},
+{name:'Falaises de Cendre',desc:'La roche brûlante abrite des créatures de feu et des gardiens redoutables.',x:2,y:0,color:'#b97955',level:13,unlocked:true},
+{name:'Lac des Brumes',desc:'Un lac profond où la brume cache des passages et des créatures aquatiques.',x:0,y:1,color:'#659db0',level:18,unlocked:true},
+{name:'Monts Foudroyés',desc:'Des sommets balayés par les orages. Prépare-toi à des combats difficiles.',x:1,y:1,color:'#858b9d',level:24,unlocked:true},
+{name:'Marais Nocturne',desc:'Les lumières étranges du marais ne sont pas toujours amicales.',x:2,y:1,color:'#66577f',level:30,unlocked:true},
+{name:'Désert de Verre',desc:'Des dunes cristallines et des adversaires puissants.',x:0,y:2,color:'#c5a65f',level:36,unlocked:true},
+{name:'Sanctuaire Astral',desc:'Le cœur du continent. Seuls les plus valeureux peuvent y entrer.',x:1,y:2,color:'#786d9f',level:42,unlocked:true}
+];
+const arenaNames=['Braise','Racines','Marée','Orage','Granit','Brume','Soleil','Astral'];
+let state={x:240,y:150,area:0,coins:120,team:[{id:0,level:5,xp:0,hp:35,max:35}],dex:[],badges:0,quests:{first:false,catch:false,arena:0},inventory:{potion:4,orb:6},visited:[0],sound:true,steps:0};
+let encounter=null,battle=null,moveTimer=null;
+const saved=localStorage.getItem('astrea_v2_save');
+if(saved){try{let d=JSON.parse(saved);if(d&&d.team)state={...state,...d};}catch(e){}}
+function save(){localStorage.setItem('astrea_v2_save',JSON.stringify(state));$('#toast').textContent='Sauvegarde automatique effectuée ✓';setTimeout(()=>$('#toast').textContent='',1800);updateHud()}
+function log(t){$('#log').innerHTML=t+'<br>'+$('#log').innerHTML;$('#log').innerHTML=$('#log').innerHTML.slice(0,1000)}
+function updateHud(){$('#level').textContent='Niv. '+Math.max(...state.team.map(x=>x.level));$('#coins').textContent=state.coins+' ◈';$('#badge').textContent=state.badges+'/8 sceaux'}
+function sound(freq=440,dur=.08){if(!state.sound)return;try{let a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=freq;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.035,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dur);o.start();o.stop(a.currentTime+dur)}catch(e){}}
+function area(){return areas[state.area]}
+function draw(){
+ const w=canvas.width,h=canvas.height,ar=area();ctx.fillStyle=ar.color;ctx.fillRect(0,0,w,h);
+ // pixel-art ground tiles
+ for(let y=0;y<h;y+=24)for(let x=0;x<w;x+=24){ctx.fillStyle=((x/24+y/24)%2)?'#ffffff0a':'#172b3a0a';ctx.fillRect(x,y,24,24)}
+ // winding path
+ ctx.strokeStyle='#d9c58a';ctx.lineWidth=28;ctx.beginPath();ctx.moveTo(-20,230);ctx.bezierCurveTo(120,170,170,260,280,170);ctx.bezierCurveTo(350,110,400,150,500,60);ctx.stroke();
+ ctx.strokeStyle='#f0dfa9';ctx.lineWidth=2;ctx.stroke();
+ // trees, rocks, water based on zone
+ for(let i=0;i<18;i++){let x=(i*83+31)%w,y=(i*47+20)%h;if(Math.abs(x-state.x)<28&&Math.abs(y-state.y)<28)continue;
+ if(state.area===3){ctx.fillStyle='#78c1d0';ctx.fillRect(x,y,28,12);ctx.fillStyle='#b9e5df';ctx.fillRect(x+4,y+2,20,3)}
+ else if(state.area===2||state.area===6){ctx.fillStyle='#675044';ctx.fillRect(x,y+8,15,12);ctx.fillStyle='#c47c4c';ctx.fillRect(x-4,y,23,11)}
+ else{ctx.fillStyle='#654c38';ctx.fillRect(x+8,y+12,7,15);ctx.fillStyle=state.area===5?'#5e496c':'#2e6949';ctx.fillRect(x,y,23,18);ctx.fillStyle='#8dbb75';ctx.fillRect(x+5,y+4,5,4)}
+ }
+ // player
+ ctx.fillStyle='#263a57';ctx.fillRect(state.x-7,state.y-4,14,15);ctx.fillStyle='#e7c39a';ctx.fillRect(state.x-5,state.y-12,10,9);ctx.fillStyle='#e9b94e';ctx.fillRect(state.x-6,state.y-15,12,5);ctx.fillStyle='#fff';ctx.fillRect(state.x-3,state.y-8,2,2);
+ // tall grass patches
+ for(let i=0;i<7;i++){let x=(i*67+55)%w,y=(i*39+75)%h;ctx.fillStyle='#2c7447';ctx.fillRect(x,y,18,8);ctx.fillStyle='#9dcc71';ctx.fillRect(x+3,y-5,3,7);ctx.fillRect(x+10,y-7,3,9)}
+ requestAnimationFrame(()=>{}); 
+}
+function renderWorld(){screen.querySelectorAll('.tabContent').forEach(x=>x.remove());$('#worldWrap').style.display='block';$('#info').style.display='block';$('#controls').style.display='grid';$('#log').style.display='block';draw();$('#mapLabel').textContent=area().name;$('#placeTitle').textContent=area().name;$('#placeText').textContent=area().desc;$('#weather').textContent=['☀️ Temps clair','🌤️ Brise légère','🌫️ Brume'][state.steps%3];updateHud()}
+function move(dir){if(battle)return;let dx=0,dy=0;if(dir==='up')dy=-12;if(dir==='down')dy=12;if(dir==='left')dx=-12;if(dir==='right')dx=12;state.x=Math.max(12,Math.min(468,state.x+dx));state.y=Math.max(12,Math.min(288,state.y+dy));state.steps++;draw();if(state.steps%5===0){save();if(Math.random()<.22)wildEncounter()}if(state.x>450&&state.area<7){state.area=Math.min(7,state.area+1);state.x=20;visit()}if(state.x<20&&state.area>0){state.area--;state.x=450;visit()}if(state.y<18&&state.area<7){state.area=Math.min(7,state.area+1);state.y=270;visit()}if(state.y>280&&state.area>0){state.area--;state.y=20;visit()}}
+function visit(){if(!state.visited.includes(state.area))state.visited.push(state.area);log('Tu arrives à '+area().name+'.');renderWorld();save()}
+document.querySelectorAll('[data-move]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();move(b.dataset.move);moveTimer=setInterval(()=>move(b.dataset.move),150)});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearInterval(moveTimer)))});
+window.addEventListener('keydown',e=>{let m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[e.key];if(m)move(m)});
+function wildEncounter(){let id=Math.floor(Math.random()*species.length);let sp=species[id],lv=Math.max(2,area().level+Math.floor(Math.random()*5)-2);encounter={id,level:lv,hp:sp.base+lv*4,max:sp.base+lv*4};startBattle(false)}
+function startBattle(isBoss,bossIndex=state.badges){let id;if(isBoss){id=[8,18,26,35,44,52,59,63][Math.min(7,bossIndex)]}else id=encounter.id;let sp=species[id],lv=isBoss?area().level+8:encounter.level;battle={id,level:lv,hp:sp.base+lv*4,max:sp.base+lv*4,isBoss,turn:0};showBattle()}
+function showBattle(){let sp=species[battle.id],p=state.team[0];openModal(`<h2>${battle.isBoss?'⚔️ Gardien d’arène : ':'Une créature sauvage apparaît : '}${sp.name}</h2><p><span class="tag">${sp.type}</span><span class="tag">Niveau ${battle.level}</span>${battle.isBoss?'<span class="tag">Boss</span>':''}</p><div class="card"><div class="statrow"><b>${sp.name}</b><b>${battle.hp}/${battle.max} PV</b></div><div class="bar"><i style="width:${battle.hp/battle.max*100}%"></i></div></div><p style="margin-top:8px">Ton ${species[p.id].name} — Niv. ${p.level} • ${p.hp}/${p.max} PV</p><div class="bar"><i style="width:${p.hp/p.max*100}%"></i></div><div class="modalActions"><button class="action primary" onclick="window.astrea.attack()">Attaquer</button><button class="action" onclick="window.astrea.capture()">Capturer</button><button class="action" onclick="window.astrea.usePotion()">Potion (${state.inventory.potion})</button><button class="action" onclick="window.astrea.run()">Fuir</button></div><p class="muted" id="battleMsg">Choisis ton action. Les boss ne peuvent pas être capturés.</p>`)}
+function openModal(html){$('#modalBox').innerHTML=html;$('#modal').classList.add('show')}
+function closeModal(){$('#modal').classList.remove('show')}
+function attack(){let p=state.team[0],sp=species[p.id],power=6+p.level*2+(sp.type===species[battle.id].type?4:0);battle.hp=Math.max(0,battle.hp-power);sound(620,.07);if(battle.hp<=0){winBattle();return}enemyTurn();showBattle()}
+function enemyTurn(){let p=state.team[0],dmg=4+battle.level+Math.floor(Math.random()*5);p.hp=Math.max(0,p.hp-dmg);if(p.hp===0){p.hp=Math.max(1,Math.floor(p.max*.35));log('Ton équipe est épuisée. Tu reprends ton souffle au dernier campement.');state.coins=Math.max(0,state.coins-15)}}
+function winBattle(){let p=state.team[0],xp=12+battle.level*4;p.xp+=xp;state.coins+=battle.isBoss?120:12;log('Victoire ! +'+xp+' XP.');if(p.xp>=p.level*20){p.xp-=p.level*20;p.level++;p.max+=5;p.hp=p.max;log(species[p.id].name+' passe au niveau '+p.level+' !')}if(battle.isBoss){state.badges++;state.quests.arena=state.badges;state.coins+=100;log('Sceau d’arène obtenu !');}battle=null;closeModal();save();renderWorld()}
+function capture(){if(battle.isBoss){$('#battleMsg').textContent='Impossible de capturer un gardien d’arène !';return}if(state.inventory.orb<=0){$('#battleMsg').textContent='Tu n’as plus de sphères !';return}state.inventory.orb--;if(Math.random()<Math.min(.88,.38+(1-battle.hp/battle.max)*.58)){let c={id:battle.id,level:battle.level,xp:0,hp:battle.max,max:battle.max};if(state.team.length<6)state.team.push(c);state.dex.push(battle.id);log(species[c.id].name+' rejoint ton équipe !');battle=null;closeModal();state.quests.catch=true;save();renderWorld()}else{enemyTurn();$('#battleMsg').textContent='La créature s’échappe de la sphère !';showBattle()}}
+function usePotion(){if(!state.inventory.potion){$('#battleMsg').textContent='Plus de potion !';return}state.inventory.potion--;let p=state.team[0];p.hp=Math.min(p.max,p.hp+30);enemyTurn();showBattle();save()}
+function run(){if(battle.isBoss){$('#battleMsg').textContent='Tu dois affronter le gardien !';return}battle=null;closeModal();log('Tu as pris la fuite.');}
+function interact(){if(battle)return;let a=area();if(state.area===0&&!state.quests.first){state.quests.first=true;openModal('<h2>Bienvenue à Astréa !</h2><p>Le vieux cartographe te confie une mission : découvrir les huit sceaux et comprendre pourquoi les créatures deviennent agitées.</p><p>Explore les hautes herbes, capture des créatures et prépare ton équipe. Les combats sont exigeants : pense à acheter des potions.</p><div class="modalActions"><button class="action primary" onclick="window.astrea.close()">Partir à l’aventure</button></div>');return}
+ if(state.area===0||state.area===1){state.coins+=10;log('Tu trouves 10 pièces près du sentier.');save();return}
+ openModal(`<h2>${a.name}</h2><p>${a.desc}</p><p>Niveau conseillé : ${a.level}+</p><div class="modalActions"><button class="action primary" onclick="window.astrea.shop()">Visiter la boutique</button><button class="action" onclick="window.astrea.arena()">Défier le gardien</button><button class="action" onclick="window.astrea.close()">Continuer</button></div>`)}
+function shop(){openModal(`<h2>Marchand itinérant</h2><p>Pièces : ${state.coins} ◈</p><div class="modalActions"><button class="action" onclick="window.astrea.buy('potion')">Potion +30 PV — 25 ◈</button><button class="action" onclick="window.astrea.buy('orb')">Sphère de capture — 20 ◈</button><button class="action" onclick="window.astrea.close()">Fermer</button></div>`)}
+function buy(item){let price=item==='potion'?25:20;if(state.coins<price){log('Pas assez de pièces.');return}state.coins-=price;state.inventory[item]++;save();shop()}
+function arena(){if(state.badges>=8){openModal('<h2>Champion d’Astréa</h2><p>Tu as déjà remporté les huit sceaux. Le défi final t’attend au Sanctuaire Astral !</p><div class="modalActions"><button class="action primary" onclick="window.astrea.finalBoss()">Défier le champion</button><button class="action" onclick="window.astrea.close()">Retour</button></div>');return}if(state.area!==state.badges){openModal('<h2>Arène verrouillée</h2><p>Les gardiens doivent être affrontés dans l’ordre. Le prochain sceau est dans : '+areas[state.badges].name+'.</p><button class="action" onclick="window.astrea.close()">Compris</button>');return}if(state.team[0].level<area().level){openModal('<h2>Pas encore prêt !</h2><p>Le gardien recommande le niveau '+area().level+'. Entraîne ton équipe avant de revenir.</p><button class="action" onclick="window.astrea.close()">Retour</button>');return}closeModal();startBattle(true)}
+function finalBoss(){closeModal();battle={id:63,level:65,hp:species[63].base+260,max:species[63].base+260,isBoss:true,turn:0,final:true};showBattle()}
+function evolve(i){let p=state.team[i],next=species[p.id].evo;if(next==null||p.level<15){alert('Cette créature ne peut pas encore évoluer. Niveau 15 minimum pour les lignées compatibles.');return}p.id=next;p.max+=18;p.hp=p.max;log('Évolution ! '+species[next].name+' rejoint sa nouvelle forme.');save();teamView()}
+function teamView(){let html='<h2>Ton équipe</h2><p>Jusqu’à six créatures peuvent voyager avec toi.</p><div class="grid2">'+state.team.map((p,i)=>`<div class="card"><b>${species[p.id].name}</b><span class="tag">${species[p.id].type}</span><p>Niv. ${p.level} • ${p.hp}/${p.max} PV</p><div class="bar"><i style="width:${p.hp/p.max*100}%"></i></div><p>XP : ${p.xp}/${p.level*20}</p>${species[p.id].evo!==null&&p.level>=15?`<button class="action" onclick="window.astrea.evolve(${i})">Évoluer</button>`:''}</div>`).join('')+'</div><div class="modalActions"><button class="action primary" onclick="window.astrea.close()">Fermer</button></div>';openModal(html)}
+function mapView(){openModal('<h2>Carte du continent</h2><div class="grid2">'+areas.map((a,i)=>`<div class="card"><b>${i+1}. ${a.name}</b><p>Niveau conseillé : ${a.level}</p><span class="tag">${state.visited.includes(i)?'Explorée':'À découvrir'}</span></div>`).join('')+'</div><div class="modalActions"><button class="action primary" onclick="window.astrea.close()">Fermer</button></div>')}
+function tab(name){document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));if(name==='world'){renderWorld();return}if(name==='team'){teamView();return}if(name==='dex'){openModal('<h2>Codex des créatures</h2><p>'+state.dex.length+' / '+species.length+' espèces découvertes.</p><div class="grid2">'+species.map((s,i)=>`<div class="card"><b>${state.dex.includes(i)||state.team.some(p=>p.id===i)?s.name:'???'}</b><p>${state.dex.includes(i)||state.team.some(p=>p.id===i)?s.type+' • '+s.rarity:'Non découvert'}</p></div>`).join('')+'</div><div class="modalActions"><button class="action primary" onclick="window.astrea.close()">Fermer</button></div>');return}if(name==='quests'){openModal(`<h2>Journal des quêtes</h2><div class="card"><b>La prophétie des huit sceaux</b><p>${state.badges}/8 sceaux remportés.</p></div><div class="card"><b>Premier compagnon</b><p>${state.quests.first?'✓ Rencontre avec le cartographe':'À découvrir'}</p></div><div class="card"><b>Collectionneur débutant</b><p>${state.quests.catch?'✓ Première capture réussie':'Capturer une créature'}</p></div><div class="modalActions"><button class="action primary" onclick="window.astrea.close()">Fermer</button></div>`);return}if(name==='arena')arena()}
+window.astrea={attack,capture,usePotion,run,close:closeModal,shop,buy,arena,finalBoss,evolve};
+$('#interact').onclick=interact;$('#teamBtn').onclick=teamView;$('#mapBtn').onclick=mapView;$('#saveBtn').onclick=save;document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+$('#worldWrap').addEventListener('click',e=>{let r=canvas.getBoundingClientRect();let x=(e.clientX-r.left)*canvas.width/r.width,y=(e.clientY-r.top)*canvas.height/r.height;if(Math.abs(x-state.x)<55&&Math.abs(y-state.y)<55)interact();else{state.x=x;state.y=y;draw();if(Math.random()<.15)wildEncounter()}});
+setInterval(()=>{if(!battle)save()},30000);
+if(!state.dex.includes(state.team[0].id))state.dex.push(state.team[0].id);
+renderWorld();log(saved?'Sauvegarde restaurée. Bon retour !':'Trouve le cartographe pour lancer ta quête principale.');save();
+})();
+</script></body></html>
